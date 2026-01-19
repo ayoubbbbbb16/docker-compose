@@ -1,0 +1,31 @@
+Docker con S21sec
+
+
+1. Fundamentos Teóricos
+Contenedores y Diferencias Clave Los contenedores de Docker son paquetes ligeros que incluyen todo lo necesario para que una aplicación funcione (código, librerías y dependencias), garantizando que se ejecute igual en cualquier entorno. A diferencia de los contenedores LXC, que simulan un sistema operativo completo (como una máquina virtual ligera), Docker se especializa en aislar procesos de aplicaciones individuales. Es fundamental distinguir entre imagen y contenedor: la imagen es la plantilla estática o "plano" de construcción, mientras que el contenedor es la instancia en ejecución de esa imagen.
+
+Persistencia, Ventajas y Usos Un concepto crítico en Docker es la volatilidad: cuando un contenedor se elimina, sus datos internos desaparecen. Para evitar esto, utilizamos volúmenes, que permiten guardar información (como bases de datos) en el sistema anfitrión de forma permanente. Las principales ventajas de usar Docker son su portabilidad, rapidez de arranque y eficiencia de recursos frente a la virtualización tradicional. Aunque existen alternativas como Podman o Kubernetes, Docker es el estándar para desplegar servicios web (Nginx, Apache), bases de datos y microservicios.
+
+2. Guía de Despliegue (Caso Práctico)
+Para desplegar la aplicación de ciberseguridad S21sec, he seguido un proceso estructurado en tres fases, solucionando problemas de conectividad y permisos durante la marcha.
+
+Fase 1: Definición de la Infraestructura
+En lugar de instalar servicios manualmente en Ubuntu, creé un archivo docker-compose.yml para orquestar cuatro servicios conectados en una red interna (appnet):
+
+Servidor Web (Nginx): Configurado en el puerto 89 y vinculado a mi carpeta de proyecto mediante volúmenes.
+
+Procesador PHP: Una imagen oficial de PHP-FPM para interpretar el código dinámico.
+
+Base de Datos (MySQL): Configurada con persistencia de datos y credenciales seguras.
+
+Gestor (PhpMyAdmin): Accesible en el puerto 8089 para administrar visualmente la base de datos.
+
+Fase 2: Configuración y Código
+Subí los archivos de la web (s21sec.html, imágenes, PHP) desde Windows a la máquina Linux. Un paso crucial fue modificar el archivo conexion.php: cambié el servidor de "localhost" a miAppMySQL (el nombre del contenedor), ya que Docker resuelve los nombres internamente por DNS. Además, configuré Nginx con un archivo default.conf para que supiera cómo procesar las peticiones PHP.
+
+Fase 3: Despliegue y Solución de Problemas
+Tras lanzar el stack con el comando docker compose up -d, realicé dos ajustes post-despliegue necesarios para el funcionamiento:
+
+Instalación del Driver: El contenedor de PHP base no incluía la conexión a MySQL, por lo que instalé la extensión manualmente (docker-php-ext-install mysqli) y reinicié el servicio.
+
+Base de Datos y Permisos: Creé la base de datos s21sec y la tabla de usuarios desde PhpMyAdmin. Finalmente, ajusté los permisos de la carpeta web en Linux para solucionar errores de tipo "403 Forbidden" y asegurar que Nginx pudiera leer los archivos.
